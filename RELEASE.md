@@ -1,12 +1,25 @@
 # RELEASE NOTES
 
-## Unreleased
+## v5.6.2 - pypowerwall-server 0.16.1 and verify.sh behind a reverse proxy
+
+### Updates
+
+* **pypowerwall-server 0.16.1** - the `pypowerwall` service moves from `jasonacox/pypowerwall-server:0.16.0` to `0.16.1`:
+  * Power Flow and Console on narrow screens: the battery percentage is no longer cut off at low charge, the grid and home labels stay over their icons, and long hostnames and firmware badges stay readable.
+  * `/pod` battery status flags are empty (`null`) instead of `0` when the gateway gives no value. No dashboard panel uses them, and Telegraf skips empty values.
+
+  See the [pypowerwall-server 0.16.1 release](https://github.com/jasonacox/pypowerwall-server/releases/tag/v0.16.1).
+* The legacy proxy rollback example (README and the `upgrade.sh` notice) now names `jasonacox/pypowerwall:0.25.0t115`.
 
 ### Bug Fixes
 
-* **`verify.sh` works when service ports are not published** - each local service is still checked on its host port first, as before. If that fails, `verify.sh` checks it again from inside its container (with `curl`, or `wget` for weather411 and ecowitt), so reverse-proxy installs such as Traefik don't need host port mappings. Remote scans with `--host` are unchanged (#896).
+* **`verify.sh` works when service ports are not published** - each local service is still checked on its host port first, as before. If that fails, `verify.sh` checks it again from inside its container (with `curl`, or `wget` for weather411 and ecowitt), so reverse-proxy installs such as Traefik don't need host port mappings. Remote scans with `--host` are unchanged. ([PR #896](https://github.com/jasonacox/Powerwall-Dashboard/pull/896) by **@goodoldme**)
 
 **Existing installs:** run `./upgrade.sh`; no other action is needed.
+
+### Contributors
+
+Thanks to **@goodoldme** for the `verify.sh` fix, to **@erikgieseler** for the Power Flow and Console layout fixes and **@clonea1** for spotting the `/pod` flags in pypowerwall-server 0.16.1, and to **@jasonacox** and **@jasonacox-sam**.
 
 ## v5.6.1 - pypowerwall-server 0.16.0 and InfluxDB readiness fix
 
