@@ -4,7 +4,7 @@
 
 ### Updates
 
-* **Hide unused solar strings** - String Voltage, String Current, and String Power hide a series when its maximum in the selected time range is at or below 50 V, 1 A, or 50 W, so an unused string drops out of the graph, the legend, and the tooltip. (by **@cwagz**, closes [#899](https://github.com/jasonacox/Powerwall-Dashboard/issues/899), refs [#900](https://github.com/jasonacox/Powerwall-Dashboard/pull/900))
+* **Hide unused solar strings** - String Voltage, String Current, and String Power hide a series when its maximum in the selected time range is at or below 50 V, 1 A, or 50 W, so an unused string drops out of the graph, the legend, and the tooltip. At night, including before sunrise on the Today range or on short ranges like Last 1 hour, the panels stay empty until the array starts producing. (by **@cwagz**, closes [#899](https://github.com/jasonacox/Powerwall-Dashboard/issues/899), refs [#900](https://github.com/jasonacox/Powerwall-Dashboard/pull/900))
 
 **Existing installs:** re-import the dashboard.
 
