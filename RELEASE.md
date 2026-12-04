@@ -1,12 +1,16 @@
 # RELEASE NOTES
 
-## Unreleased
+## v5.6.3 - Hide unused solar strings
 
 ### Updates
 
-* **Hide unused solar strings** - String Voltage, String Current, and String Power hide a series when its maximum in the selected time range is at or below 50 V, 1 A, or 50 W, so an unused string drops out of the graph, the legend, and the tooltip. When the selected range holds only night readings, such as Today before sunrise or Last 1 hour after dark, the panels stay empty until the array starts producing. (by **@cwagz**, closes [#899](https://github.com/jasonacox/Powerwall-Dashboard/issues/899), refs [#900](https://github.com/jasonacox/Powerwall-Dashboard/pull/900))
+* **Hide unused solar strings** - String Voltage, String Current, and String Power hide a series when its maximum in the selected time range is at or below 50 V, 1 A, or 50 W, so an unused string drops out of the graph, the legend, and the tooltip. When the selected range holds only night readings, such as Today before sunrise or Last 1 hour after dark, the panels stay empty until the array starts producing. ([PR #902](https://github.com/jasonacox/Powerwall-Dashboard/pull/902) by **@cwagz**, closes [#899](https://github.com/jasonacox/Powerwall-Dashboard/issues/899))
 
-**Existing installs:** re-import the dashboard.
+**Existing installs:** run `./upgrade.sh`, then re-import the dashboard you use (for example `dashboards/dashboard.json`).
+
+### Contributors
+
+Thanks to **@cwagz** for the idea, the 30 days of Powerwall+ data behind the thresholds, and the change itself, and to **@jasonacox-sam** for checking the thresholds on Powerwall 3.
 
 ## v5.6.2 - pypowerwall-server 0.16.1 and verify.sh behind a reverse proxy
 
