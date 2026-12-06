@@ -45,6 +45,15 @@ The host system will require:
 * You should not need to run `sudo` to install this tool. See [Docker Errors](#docker-errors) for help.
 * TCP ports: 8086 (InfluxDB), 8675 (pyPowerwall), and 9000 (Grafana)
 
+### Storage on Raspberry Pi: SD Card vs. SSD/NVMe
+
+The dashboard writes telemetry around the clock (InfluxDB, Grafana, Telegraf), which is a continuous, long-term write load — the kind that wears out SD cards. For Pi-based installs:
+
+* **SD cards** can work fine for years, especially reputable-brand, high-endurance cards (avoid cheap generic ones). But they are the most common storage failure point on Pi installs, and a worn or corrupted card can take your entire telemetry history with it.
+* **An NVMe HAT** (or a modest USB SSD) is cheap insurance now that flash prices are low: far better write endurance, years of stored telemetry headroom, and much lower risk of corruption. Recommended if the Pi will run the dashboard 24/7.
+
+See also the [Platform Notes](#platform-notes) for other device-specific guidance.
+
 ## Setup
 
 Clone this repo on the host that will run the dashboard:
