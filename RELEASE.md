@@ -1,5 +1,13 @@
 # RELEASE NOTES
 
+## Unreleased
+
+### Bug Fixes
+
+* **String Current keeps producing strings visible in winter** - the String Current panel now hides a string only when its maximum in the selected range is at or below 0.5 A (was 1 A). In December a producing string can stay under 1 A all day and was hidden. Unused inputs peak at about 0.3 A, so they stay hidden. String Voltage (50 V) and String Power (50 W) are unchanged. (Reported by **@JonMurphy**, closes [#906](https://github.com/jasonacox/Powerwall-Dashboard/issues/906))
+
+**Existing installs:** run `./upgrade.sh`, then re-import the dashboard you use, or set the String Current override's value to `0.5` yourself.
+
 ## v5.6.3 - Hide unused solar strings
 
 ### Updates
