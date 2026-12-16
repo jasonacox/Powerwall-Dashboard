@@ -4609,7 +4609,7 @@
               "options": {
                 "reducer": "max",
                 "op": "lte",
-                "value": 1
+                "value": 0.5
               }
             },
             "properties": [
