@@ -6,7 +6,7 @@
 set -e
 
 # Set Globals
-VERSION="5.6.4"
+VERSION="5.6.5"
 CURRENT="Unknown"
 COMPOSE_ENV_FILE="compose.env"
 INFLUXDB_ENV_FILE="influxdb.env"
@@ -177,7 +177,7 @@ If you run into problems:
 
         services:
             pypowerwall:
-                image: jasonacox/pypowerwall:0.25.0t115
+                image: jasonacox/pypowerwall:0.28.4t122
 
     See "Switching back to the legacy pyPowerwall proxy" in README.md.
 
