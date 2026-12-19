@@ -1,5 +1,25 @@
 # RELEASE NOTES
 
+## v5.6.5 - Fixes for gateway firmware 26.42.2 and 27.2.0
+
+### Updates
+
+* **pypowerwall-server 0.18.2** (with pypowerwall 0.28.4) - the `pypowerwall` service moves from `jasonacox/pypowerwall-server:0.16.1` to `0.18.2`:
+  * **Firmware 27.2.0:** Powerwall temperatures, solar strings, inverter power, Powerwall capacity and the off-grid status come back. Users on 27.2.0 have confirmed the temperatures; the rest is not yet tested there, so please [tell us how they look](https://github.com/jasonacox/Powerwall-Dashboard/discussions/109).
+  * **Firmware 26.42.2:** one blank solar string reading no longer drops all Powerwall 3 vitals.
+  * **Wired LAN (v1r) mode:** a Wi-Fi host that doesn't answer no longer takes the gateway offline, and after too many logins the server waits instead of logging in again with every request.
+  * **New, off by default:** `PW_CLOUD_ENERGY=yes` in `pypowerwall.env` takes the lifetime energy counters from Tesla Cloud.
+
+  See the [pypowerwall-server releases](https://github.com/jasonacox/pypowerwall-server/releases) 0.17.0 to 0.18.2 for everything else.
+* The legacy proxy rollback example (README and the `upgrade.sh` notice) now names `jasonacox/pypowerwall:0.28.4t122`.
+* **Storage on a Raspberry Pi** - the README explains why an SSD or NVMe drive is safer than an SD card for a dashboard that runs all day. ([PR #905](https://github.com/jasonacox/Powerwall-Dashboard/pull/905) by **@jasonacox-sam**)
+
+**Existing installs:** run `./upgrade.sh`. There is no dashboard to re-import.
+
+### Contributors
+
+Thanks to **@youzer-name** and **@DMBlakeley** for the 27.2.0 gateway output that showed what changed and where the data went, **@rtho782** for the Powerwall 3 vitals fix, **@jakekeeys** and **@ChrisJ60** for the logs behind the wired LAN fixes, **@erikgieseler** for the Tesla Cloud energy counters, and **@jasonacox-sam** for several of these fixes and the storage note.
+
 ## v5.6.4 - String Current threshold for winter
 
 ### Bug Fixes
