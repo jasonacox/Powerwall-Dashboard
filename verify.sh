@@ -171,7 +171,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --logs            Show logs automatically at end"
             echo "  --no-logs         Do not show logs automatically at end"
             echo "  --host HOSTNAME   Specify hostname (default: localhost)"
-            echo "  --tedapi          Run detailed Gateway WiFi/TEDAPI connectivity diagnostics"
+            echo "  --tedapi          Run detailed Gateway/TEDAPI connectivity diagnostics"
             echo "  -h, --help        Show this help message"
             echo ""
             echo "This script verifies the Powerwall Dashboard installation and services."
@@ -313,22 +313,52 @@ case "$OSTYPE" in
 esac
 
 # ----------------------------------------------------------------------------
-# TEDAPI / Gateway WiFi Diagnostics (--tedapi)
-# Detailed local-access troubleshooting for the Powerwall Gateway (192.168.91.1).
+# Gateway address to check, as host[:port]: TEDAPI_HOST if set, PW_HOST in wired
+# LAN v1r mode (RSA key set), otherwise the Gateway WiFi address.
+# ----------------------------------------------------------------------------
+v1r_configured() {
+    grep -qE '^PW_RSA_KEY_PATH=..*' pypowerwall.env 2>/dev/null
+}
+
+gateway_address() {
+    local addr pw_host=""
+    if v1r_configured; then
+        pw_host=$(grep -E '^PW_HOST=' pypowerwall.env | tail -1 | cut -d= -f2-)
+    fi
+    for addr in "$TEDAPI_HOST" "$pw_host"; do
+        addr=$(printf '%s' "$addr" | tr -d "[:space:]\"'")
+        # Skip a blank host, also when it has a port (":443")
+        if [ -n "${addr%%:*}" ]; then
+            printf '%s' "$addr"
+            return
+        fi
+    done
+    printf '192.168.91.1'
+}
+
+# ----------------------------------------------------------------------------
+# TEDAPI / Gateway Diagnostics (--tedapi)
+# Detailed local-access troubleshooting for the Powerwall Gateway, over its WiFi
+# (192.168.91.1) or the wired LAN (v1r mode, PW_HOST).
 # Classifies the failure: not on Gateway network / local API wedged or filtered /
 # service down / healthy but auth not completed. Output is safe to paste into an
 # issue: no passwords or device identifiers are printed.
 # See: https://github.com/jasonacox/Powerwall-Dashboard/issues/854
 # ----------------------------------------------------------------------------
 tedapi_diagnostics() {
-    local GW="${TEDAPI_HOST:-192.168.91.1}"
-    local GW_PORT="443"
+    local GW GW_PORT="443"
+    GW=$(gateway_address)
     if [[ "$GW" == *:* ]]; then
         GW_PORT="${GW##*:}"
         GW="${GW%:*}"
     fi
     local PROBE_TARGET="$GW"
     [ "$GW_PORT" != "443" ] && PROBE_TARGET="${GW}:${GW_PORT}"
+    # The WiFi checks and advice don't apply to a wired LAN (v1r) address
+    local WIRED="false"
+    if v1r_configured && [[ "$GW" != 192.168.91.* ]]; then
+        WIRED="true"
+    fi
     local OSNAME="unknown"
     case "$OSTYPE" in
         linux*)           OSNAME="Linux" ;;
@@ -336,7 +366,7 @@ tedapi_diagnostics() {
         msys*|cygwin*)    OSNAME="Windows (Git Bash)" ;;
     esac
 
-    echo -e "${bold}Powerwall-Dashboard - Gateway WiFi / TEDAPI Diagnostics${normal}"
+    echo -e "${bold}Powerwall-Dashboard - Gateway / TEDAPI Diagnostics${normal}"
     echo -e "----------------------------------------------------------------------------"
     echo -e "${dim}Target Gateway: ${subbold}${GW}${dim} - OS: ${subbold}${OSNAME}${dim} - Version: ${subbold}${CURRENT}${dim}"
     echo -e "${dim}This output is safe to paste into an issue: it contains no passwords or"
@@ -348,8 +378,8 @@ tedapi_diagnostics() {
     echo -e "----------------------------------------------------------------------------"
     if [ -f pypowerwall.env ]; then
         local cfg_host
-        cfg_host=$(grep -E '^PW_HOST=' pypowerwall.env | head -1 | cut -d= -f2-)
-        echo -e "${dim} - pypowerwall.env: ${subbold}present${dim} (PW_HOST '${cfg_host:+set - value hidden}${cfg_host:-<empty - cloud mode>}')"
+        cfg_host=$(grep -E '^PW_HOST=' pypowerwall.env | tail -1 | cut -d= -f2-)
+        echo -e "${dim} - pypowerwall.env: ${subbold}present${dim} (PW_HOST: ${cfg_host:-empty - cloud mode})"
         if grep -qE '^PW_GW_PWD=..*' pypowerwall.env; then
             echo -e "${dim} - Gateway WiFi password (PW_GW_PWD): ${subbold}set"
         else
@@ -389,33 +419,34 @@ tedapi_diagnostics() {
     # ---- [2/4] Network path to the Gateway ---------------------------------
     echo -e "${bold}[2/4] Network path to ${GW}${dim}"
     echo -e "----------------------------------------------------------------------------"
-    local addr_line=""
-    if command -v ip >/dev/null 2>&1; then
-        addr_line=$(ip -4 -o addr show 2>/dev/null | awk '$4 ~ /^192\.168\.91\./ {print $2, $4; exit}') || true
-    elif command -v ifconfig >/dev/null 2>&1; then
-        addr_line=$(ifconfig -a 2>/dev/null | awk '/^[A-Za-z0-9]/{iface=$1} /inet 192\.168\.91\./ {print iface, $2; exit}') || true
-    else
-        echo -e "${dim} - Interface check: ${normal}skipped ${dim}(no 'ip' or 'ifconfig' available - check manually)"
-    fi
-    local lease="" lease_if=""
-    if [ -n "$addr_line" ]; then
-        lease_if=$(echo "$addr_line" | awk '{print $1}')
-        lease=$(echo "$addr_line" | awk '{print $2}')
-        echo -e "${dim} - Interface address: ${subbold}${lease} on ${lease_if} ${dim}- ${subbold}connected to the Gateway WiFi network"
-    else
-        echo -e "${dim} - Interface address: ${alert}no 192.168.91.x address${dim} - this host is not on the Gateway WiFi network"
-    fi
-    # Route
-    local route_line=""
-    if command -v ip >/dev/null 2>&1; then
-        route_line=$(ip route show 2>/dev/null | grep '192\.168\.91' | head -1) || true
-    elif command -v netstat >/dev/null 2>&1; then
-        route_line=$(netstat -rn 2>/dev/null | grep '192\.168\.91' | head -1) || true
-    fi
-    if [ -n "$route_line" ]; then
-        echo -e "${dim} - Route to 192.168.91.0/24: ${subbold}present"
-    else
-        echo -e "${dim} - Route to 192.168.91.0/24: ${normal}not found ${dim}(expected when not on the Gateway WiFi network)"
+    local addr_line="" lease="" lease_if=""
+    if [ "$WIRED" = "false" ]; then
+        if command -v ip >/dev/null 2>&1; then
+            addr_line=$(ip -4 -o addr show 2>/dev/null | awk '$4 ~ /^192\.168\.91\./ {print $2, $4; exit}') || true
+        elif command -v ifconfig >/dev/null 2>&1; then
+            addr_line=$(ifconfig -a 2>/dev/null | awk '/^[A-Za-z0-9]/{iface=$1} /inet 192\.168\.91\./ {print iface, $2; exit}') || true
+        else
+            echo -e "${dim} - Interface check: ${normal}skipped ${dim}(no 'ip' or 'ifconfig' available - check manually)"
+        fi
+        if [ -n "$addr_line" ]; then
+            lease_if=$(echo "$addr_line" | awk '{print $1}')
+            lease=$(echo "$addr_line" | awk '{print $2}')
+            echo -e "${dim} - Interface address: ${subbold}${lease} on ${lease_if} ${dim}- ${subbold}connected to the Gateway WiFi network"
+        else
+            echo -e "${dim} - Interface address: ${alert}no 192.168.91.x address${dim} - this host is not on the Gateway WiFi network"
+        fi
+        # Route
+        local route_line=""
+        if command -v ip >/dev/null 2>&1; then
+            route_line=$(ip route show 2>/dev/null | grep '192\.168\.91' | head -1) || true
+        elif command -v netstat >/dev/null 2>&1; then
+            route_line=$(netstat -rn 2>/dev/null | grep '192\.168\.91' | head -1) || true
+        fi
+        if [ -n "$route_line" ]; then
+            echo -e "${dim} - Route to 192.168.91.0/24: ${subbold}present"
+        else
+            echo -e "${dim} - Route to 192.168.91.0/24: ${normal}not found ${dim}(expected when not on the Gateway WiFi network)"
+        fi
     fi
     # ARP / layer 2
     local arp_state=""
@@ -486,8 +517,13 @@ tedapi_diagnostics() {
         echo -e " - ${subbold}The Gateway local API is healthy and answering.${normal}"
         echo -e "${dim}   A 401/403 is the expected response for unauthenticated requests - it proves"
         echo -e "   the service is alive. If the dashboard is still missing data, the problem is"
-        echo -e "   on the dashboard side: re-run ./setup.sh (mode 4 for PW3 extended metrics)"
-        echo -e "   and check the gateway WiFi password (PW_GW_PWD, on the PW3 QR sticker),"
+        if [ "$WIRED" = "false" ]; then
+            echo -e "   on the dashboard side: re-run ./setup.sh (mode 4 for PW3 extended metrics)"
+            echo -e "   and check the gateway WiFi password (PW_GW_PWD, on the PW3 QR sticker),"
+        else
+            echo -e "   on the dashboard side: re-run ./setup.sh (mode 5 for wired LAN v1r) and check"
+            echo -e "   the password (PW_GW_PWD, on the PW3 QR sticker) and the RSA key registration,"
+        fi
         echo -e "   then check 'docker logs pypowerwall' for auth errors.${normal}"
         if [ "$din_rc" != "0" ] || { [ "$din_code" != "401" ] && [ "$din_code" != "403" ]; }; then
             echo -e " - ${alert}Note: the /tedapi/din probe did not answer normally (exit ${din_rc}, HTTP ${din_code}).${normal}"
@@ -495,6 +531,14 @@ tedapi_diagnostics() {
             echo -e "   as applying to the general local API only - if extended metrics (strings,"
             echo -e "   vitals) are missing, the TEDAPI path may still be blocked or wedged.${normal}"
         fi
+    elif [ "$WIRED" = "true" ] && { [ "$soe_rc" = "7" ] || [ "$soe_rc" = "28" ]; }; then
+        echo -e " - ${alert}The Gateway doesn't answer at ${PROBE_TARGET}.${normal}"
+        echo -e "${dim}   Suggested steps:"
+        echo -e "     1. Check that the address is still right (PW_HOST in pypowerwall.env). Your"
+        echo -e "        router may have given the Powerwall a new one."
+        echo -e "     2. Check the network cable, and that this host can reach that network."
+        echo -e "     3. If the Tesla app still works and the address is right, power cycle all"
+        echo -e "        Powerwall units (breaker or side switch, wait 2+ minutes, re-energize).${normal}"
     elif [ "$soe_rc" = "7" ]; then
         echo -e " - ${alert}The Gateway is reachable but nothing is listening on port 443.${normal}"
         echo -e "${dim}   The local web service appears to be down. Power cycle all Powerwall units"
@@ -702,17 +746,18 @@ if [ -n "$SITENAME" ]; then
     SITEID="$SITEID ($SITENAME)"
 fi
 if [ "$HOST" = "localhost" ]; then
-    if running https://192.168.91.1/tedapi/din 403 0 2>/dev/null; then
+    GWADDR=$(gateway_address)
+    if running "https://${GWADDR}/tedapi/din" 403 0 2>/dev/null || running "https://${GWADDR}/tedapi/din" 401 0 2>/dev/null; then
         # if TEDAPI = "true" show connected
         if [ "$TEDAPI" = "true" ]; then
             VAL="${subbold}Connected ${dim}- Mode: ${subbold}${TEDAPIMODE:-unknown}"
         else
             VAL="${alert}Not Connected"
         fi
-        echo -e "${dim} - Gateway TEDAPI: ${subbold}Available ${dim}(192.168.91.1)"
+        echo -e "${dim} - Gateway TEDAPI: ${subbold}Available ${dim}(${GWADDR})"
         echo -e "${dim} - TEDAPI Vitals: ${VAL} ${dim}"
     else
-        echo -e "${dim} - Powerwall Gateway TEDAPI: ${normal}Not Available ${dim}(192.168.91.1)"
+        echo -e "${dim} - Powerwall Gateway TEDAPI: ${normal}Not Available ${dim}(${GWADDR})"
     fi
 fi
 if [ "$CLOUDMODE" = "true" ]; then
