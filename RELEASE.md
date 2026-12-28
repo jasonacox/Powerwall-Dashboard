@@ -1,5 +1,19 @@
 # RELEASE NOTES
 
+## Unreleased
+
+### Updates
+
+* **pypowerwall-server 0.19.0** (still with pypowerwall 0.28.4) - the `pypowerwall` service moves from `jasonacox/pypowerwall-server:0.18.2` to `0.19.0`, a reliability release:
+  * **More than one gateway:** a gateway that stops answering no longer takes the others offline.
+  * **Damaged history file:** after a power cut or a failing disk damages the server's own history file (`.pypowerwall_data/timeseries.db`), it keeps the damaged file, starts a new one and records again. Your dashboard data in InfluxDB is separate and not affected.
+  * **Fewer Tesla FleetAPI requests** when FleetAPI is used only for control.
+  * **New log viewer** at `http://<dashboard host>:8675/logs`. It asks for your `PW_CONTROL_SECRET`, or without one, for the token shown in `docker logs pypowerwall`.
+
+  See the [pypowerwall-server 0.19.0 notes](https://github.com/jasonacox/pypowerwall-server/blob/v0.19.0/RELEASE.md) for everything else.
+
+**Existing installs:** run `./upgrade.sh`. There is no dashboard to re-import.
+
 ## v5.6.5 - Fixes for gateway firmware 26.42.2 and 27.2.0
 
 ### Updates
