@@ -342,7 +342,7 @@ gateway_address() {
 # (192.168.91.1) or the wired LAN (v1r mode, PW_HOST).
 # Classifies the failure: not on Gateway network / local API wedged or filtered /
 # service down / healthy but auth not completed. Output is safe to paste into an
-# issue: no passwords or device identifiers are printed.
+# issue: no passwords or serial numbers are printed.
 # See: https://github.com/jasonacox/Powerwall-Dashboard/issues/854
 # ----------------------------------------------------------------------------
 tedapi_diagnostics() {
@@ -370,7 +370,7 @@ tedapi_diagnostics() {
     echo -e "----------------------------------------------------------------------------"
     echo -e "${dim}Target Gateway: ${subbold}${GW}${dim} - OS: ${subbold}${OSNAME}${dim} - Version: ${subbold}${CURRENT}${dim}"
     echo -e "${dim}This output is safe to paste into an issue: it contains no passwords or"
-    echo -e "device identifiers (WiFi names are partially masked).${normal}"
+    echo -e "serial numbers (WiFi names are partially masked).${normal}"
     echo -e ""
 
     # ---- [1/4] Local configuration (masked) --------------------------------
