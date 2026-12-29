@@ -1,5 +1,13 @@
 # RELEASE NOTES
 
+## Unreleased
+
+### Bug Fixes
+
+* **`verify.sh` checks the right address in wired LAN (v1r) mode** - it always tested the Gateway WiFi address, `192.168.91.1`, so a healthy wired setup looked broken. It now tests `PW_HOST` in that mode, skips the WiFi-only checks and gives advice for a wired connection. It also shows `PW_HOST` instead of calling it hidden and printing it anyway. (closes [#897](https://github.com/jasonacox/Powerwall-Dashboard/issues/897), thanks to **@siprbaum** for the report)
+
+**Existing installs:** run `./upgrade.sh`.
+
 ## v5.6.5 - Fixes for gateway firmware 26.42.2 and 27.2.0
 
 ### Updates

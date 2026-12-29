@@ -345,13 +345,15 @@ Note, for Powerwall 3 systems, the PW_GW_PWD will be the password you find on th
 
 Some have reported issues setting up their Powerwall 3 and the local 192.168.91.1 access point. Make sure that this IP address is reachable from the host running the Dashboard (e.g. `ping` or `curl` commands).
 
-If the Gateway is unreachable or data collection is flaky, you can run a detailed step-by-step diagnostic of the local WiFi/TEDAPI path:
+If the Gateway is unreachable or data collection is flaky, you can run a detailed step-by-step diagnostic of the local connection:
 
 ```
 ./verify.sh --tedapi
 ```
 
-It checks your WiFi connection and lease, layer-2 reachability, the local API on port 443 and the TEDAPI endpoint, then classifies the failure (not connected / local API wedged or filtering / service down / healthy but not authenticated) and prints suggested next steps. Note: newer Powerwall 3 firmware can block `ping` (ICMP) even when everything is working, so a failing ping alone is not a diagnosis - see [issue #854](https://github.com/jasonacox/Powerwall-Dashboard/issues/854) for the pattern where the local API stops answering while the Tesla app (cloud) stays healthy.
+It checks the Gateway WiFi address (`192.168.91.1`) or, in wired LAN (v1r) mode, your `PW_HOST`. To check another address, run `TEDAPI_HOST=<address> ./verify.sh --tedapi`.
+
+The diagnostic covers your WiFi connection and lease (Gateway WiFi only), layer-2 reachability, the local API on port 443 and the TEDAPI endpoint, then classifies the failure (not connected / local API wedged or filtering / service down / healthy but not authenticated) and prints suggested next steps. Note: newer Powerwall 3 firmware can block `ping` (ICMP) even when everything is working, so a failing ping alone is not a diagnosis - see [issue #854](https://github.com/jasonacox/Powerwall-Dashboard/issues/854) for the pattern where the local API stops answering while the Tesla app (cloud) stays healthy.
 
 ## Troubleshooting
 
