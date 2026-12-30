@@ -8,6 +8,7 @@ A Docker Compose stack (InfluxDB 1.8, Telegraf, Grafana, pypowerwall-server in t
 
 ## Design principles
 
+* **Users first.** Installing, upgrading and reading the dashboards should be easy and intuitive for a first-time user. If a change makes that harder or more confusing, it has failed, however good the code is. When something goes wrong, say what happened in plain words and what to do next. Before opening a PR, try the change the way a user would.
 * **Keep it simple.** Complex changes are hard to maintain and can break the install base. Prefer the smallest change that solves the problem, and remove code rather than add layers.
 * **Stay backward compatible.** Community members run many different versions and setups. Upgrades must work from older versions, and existing configs must keep working. No breaking changes without a serious discussion with the maintainers first (open an issue).
 * **Preserve local configuration.** Upgrades overwrite tracked files. Never ask users to edit tracked core files. Put user-specific or mutable settings in untracked local files created from a `.sample` file (`pypowerwall.env`, `compose.env`, `grafana.env`, `influxdb.env`, `telegraf.local`, `powerwall.extend.yml`, `weather/weather411.conf`), and make new options optional with safe defaults. The timezone substitution done by `tz.sh` in tracked files is a legacy exception; don't add more like it.
@@ -111,6 +112,7 @@ Give the reviewer this prompt, plus one or two questions about the riskiest part
 > 6. **Secrets**: can a password, token, key or email be printed or committed?
 > 7. **Tests**: rerun the checks the PR describes. Do you get the same result?
 > 8. **Scope**: what could be removed without losing the feature or fix?
+> 9. **Ease of use**: use the change as a first-time user would. Is anything confusing, surprising or harder than before? Does each error say what to do next?
 >
 > Report only findings you reproduced, each with file, line, severity and a fix. List anything you could not test, such as a platform you don't have. End with **Approve** or **Request changes**.
 
