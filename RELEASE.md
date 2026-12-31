@@ -1,5 +1,13 @@
 # RELEASE NOTES
 
+## Unreleased
+
+### Bug Fixes
+
+* **weather411 no longer copies your API key and InfluxDB token into its logs** - both were printed in full at startup. The OpenWeatherMap key was also shown in connection errors, in debug output and on the web page at port 8676. Now only the last 4 characters are shown, so logs are safer to paste into an issue. (by **@youzer-name**)
+
+**Existing installs:** this needs a new weather411 image. If you have posted weather411 logs publicly, replace your OpenWeatherMap key, and your InfluxDB token if you use one.
+
 ## v5.6.6 - A more reliable server and a log viewer
 
 ### Updates
