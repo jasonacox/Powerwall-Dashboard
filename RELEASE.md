@@ -6,7 +6,13 @@
 
 * **pypowerwall-server 0.19.1** (with pypowerwall 0.28.5) - the `pypowerwall` service moves from `jasonacox/pypowerwall-server:0.19.0` to `0.19.1`. It brings back per-Powerwall values, including split voltages, that have been missing since v5.5.0 for a Powerwall 2 in local mode on firmware before 23.44. Values missed since then can't be recovered. Other systems keep working as before. See the [pypowerwall-server 0.19.1 notes](https://github.com/jasonacox/pypowerwall-server/blob/v0.19.1/RELEASE.md).
 
-**Existing installs:** run `./upgrade.sh`. There is no dashboard to re-import.
+### Bug Fixes
+
+* **weather411 no longer copies your API key and InfluxDB token into its logs** - both were printed in full at startup. The OpenWeatherMap key was also shown in connection errors, in debug output and on the web page at port 8676. Now only the last 4 characters are shown, so logs are safer to paste into an issue. (by **@youzer-name**)
+* **The Ecowitt weather add-on no longer shows your keys** - `weather/contrib/ecowitt` had the same problem with the Ecowitt API key, application key and InfluxDB token, and its web page also showed the station's MAC address. All are now masked except for the last 4 characters. (by **@youzer-name**, reported by **@jasonacox**)
+* **Ecowitt imperial units** - with `UNITS = imperial`, a missing `&` in the request garbled the wind speed unit and left out the rainfall unit. The add-on now asks for mph and inches. Values already recorded are not changed. (by **@youzer-name**)
+
+**Existing installs:** run `./upgrade.sh`. There is no dashboard to re-import. The weather411 fix needs a new weather411 image. If you have posted weather411 logs publicly, replace your OpenWeatherMap key, and your InfluxDB token if you use one. If you use the Ecowitt add-on, rebuild or update its image, and replace your Ecowitt keys too if you have posted its logs or web page.
 
 ## v5.6.6 - A more reliable server and a log viewer
 

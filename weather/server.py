@@ -146,6 +146,8 @@ log = logging.getLogger(__name__)
 if DEBUGMODE:
     logging.basicConfig(format='%(levelname)s:%(message)s',level=logging.DEBUG)
     log.setLevel(logging.DEBUG)
+    # urllib3 logs every request URL at DEBUG level, including the API key
+    logging.getLogger("urllib3").setLevel(logging.INFO)
     log.debug("Weather411 [%s]\n" % BUILD)
 
 # Global Stats
@@ -196,6 +198,20 @@ def lookup(source, index, valtype='string'):
             return int(source[index])            
         return str(source[index])
     return None
+
+def mask(secret):
+    # hide a key or token, leaving the last 4 characters so users can tell which one is in use
+    if len(secret) <= 8:
+        return "*" * len(secret)
+    return "*" * (len(secret) - 4) + secret[-4:]
+
+def redact(text):
+    # mask the API key and InfluxDB token in text that can include them
+    text = str(text)
+    for secret in (OWKEY, ITOKEN):
+        if secret:
+            text = text.replace(secret, mask(secret))
+    return text
 
 def http_error_detail(response, limit=200):
     # extract a short human-readable error detail from an HTTP error
@@ -324,8 +340,8 @@ def fetchWeather():
                             serverstats['influxdb'] += 1
                             client.close()
                         except Exception as e:
-                            log.debug("Error writing to InfluxDB: %r" % e)
-                            detail = " ".join(str(e).split())
+                            log.debug("Error writing to InfluxDB: %s" % redact(repr(e)))
+                            detail = " ".join(redact(e).split())
                             sys.stderr.write("! Error writing to InfluxDB (%s: %s)\n"
                                 % (type(e).__name__, detail or "unknown error"))
                             serverstats['influxdberrors'] += 1
@@ -338,13 +354,13 @@ def fetchWeather():
                     sys.stderr.write("! Bad response from OpenWeatherMap (HTTP %s - %s)\n"
                         % (response.status_code, detail))
             except requests.exceptions.Timeout as e:
-                log.debug("Timeout fetching OpenWeatherMap: %r" % e)
+                log.debug("Timeout fetching OpenWeatherMap: %s" % redact(repr(e)))
                 sys.stderr.write("! Error fetching OpenWeatherMap (timed out after %ss)\n" % TIMEOUT)
                 serverstats['timeout'] += 1
             except Exception as e:
-                log.debug("Error fetching OpenWeatherMap: %r" % e)
+                log.debug("Error fetching OpenWeatherMap: %s" % redact(repr(e)))
                 sys.stderr.write("! Error fetching OpenWeatherMap (%s: %s)\n"
-                    % (type(e).__name__, e))
+                    % (type(e).__name__, redact(e)))
         time.sleep(5)
     sys.stderr.write('\r ! fetchWeather Exit\n')
 
@@ -388,7 +404,7 @@ class handler(BaseHTTPRequestHandler):
                     message = message + '<tr><td align ="right">%s</td><td align ="right">%s</td></tr>\n' % (i, weather[i])
                 message = message + "</table>\n"
             message = message + '<p>Last data update: %s<br><font size=-2>From URL: %s</font></p>' % (
-                str(datetime.fromtimestamp(weather['dt'])), URL)
+                str(datetime.fromtimestamp(weather['dt'])), redact(URL))
             message = message + '\n<p>Page refresh: %s</p>\n</body>\n</html>' % (
                 str(datetime.fromtimestamp(time.time())))
         elif self.path == '/stats':
@@ -478,12 +494,12 @@ if __name__ == "__main__":
     sys.stderr.write(" + Weather411 - Debug: %s, Activate API: %s, API Port: %s\n" 
         % (DEBUGMODE, API, APIPORT))
     sys.stderr.write(" + OpenWeatherMap - Key: %s, Wait: %s, Units: %s\n + OpenWeatherMap - Lat: %s, Lon: %s, Timeout: %s\n"
-        % (OWKEY, OWWAIT, OWUNITS, OWLAT, OWLON, TIMEOUT))
+        % (mask(OWKEY), OWWAIT, OWUNITS, OWLAT, OWLON, TIMEOUT))
     sys.stderr.write(" + InfluxDB - Enable: %s, Host: %s, Port: %s, DB: %s, Field: %s, User: %s, Pass: %s\n"
         % (INFLUX, IHOST, IPORT, IDB, IFIELD, IUSER, '*'*len(IPASS)))
     if ITOKEN != "" or IORG != "":
         sys.stderr.write(" + InfluxDB - URL: %s, Org: %s, Token: %s\n"
-            % (IURL, IORG, ITOKEN))
+            % (IURL, IORG, mask(ITOKEN)))
     
     # Start threads
     sys.stderr.write("* Starting threads\n")
