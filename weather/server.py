@@ -206,8 +206,12 @@ def mask(secret):
     return "*" * (len(secret) - 4) + secret[-4:]
 
 def redact(text):
-    # mask the API key in text that can include the request URL
-    return str(text).replace(OWKEY, mask(OWKEY)) if OWKEY else str(text)
+    # mask the API key and InfluxDB token in text that can include them
+    text = str(text)
+    for secret in (OWKEY, ITOKEN):
+        if secret:
+            text = text.replace(secret, mask(secret))
+    return text
 
 def http_error_detail(response, limit=200):
     # extract a short human-readable error detail from an HTTP error
@@ -336,8 +340,8 @@ def fetchWeather():
                             serverstats['influxdb'] += 1
                             client.close()
                         except Exception as e:
-                            log.debug("Error writing to InfluxDB: %r" % e)
-                            detail = " ".join(str(e).split())
+                            log.debug("Error writing to InfluxDB: %s" % redact(repr(e)))
+                            detail = " ".join(redact(e).split())
                             sys.stderr.write("! Error writing to InfluxDB (%s: %s)\n"
                                 % (type(e).__name__, detail or "unknown error"))
                             serverstats['influxdberrors'] += 1

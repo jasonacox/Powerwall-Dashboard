@@ -143,6 +143,8 @@ log = logging.getLogger(__name__)
 if DEBUGMODE:
     logging.basicConfig(format='%(levelname)s:%(message)s',level=logging.DEBUG)
     log.setLevel(logging.DEBUG)
+    # urllib3 logs every request URL at DEBUG level, including the keys and MAC address
+    logging.getLogger("urllib3").setLevel(logging.INFO)
     log.debug("LocalWeather [%s]\n" % BUILD)
 
 # Global Stats
@@ -201,6 +203,20 @@ def getvalue(source, index, valtype):
         if "value" in source[index]:
             return lookup(source[index], "value", valtype)
     return None
+
+def mask(secret):
+    # hide a key or token, leaving the last 4 characters so users can tell which one is in use
+    if len(secret) <= 8:
+        return "*" * len(secret)
+    return "*" * (len(secret) - 4) + secret[-4:]
+
+def redact(text):
+    # mask the keys and MAC address in text that includes the request URL
+    text = str(text)
+    for secret in (ECOAPP, ECOKEY, ECOMAC):
+        if secret:
+            text = text.replace(secret, mask(secret))
+    return text
 
 # Clear weather data
 clearweather()
@@ -372,7 +388,7 @@ class handler(BaseHTTPRequestHandler):
                     message = message + '<tr><td align ="right">%s</td><td align ="right">%s</td></tr>\n' % (i, weather[i])
                 message = message + "</table>\n"
             message = message + '<p>Last data update: %s<br><font size=-2>From URL: %s</font></p>' % (
-                str(datetime.fromtimestamp(int(weather['dt']))), URL)
+                str(datetime.fromtimestamp(int(weather['dt']))), redact(URL))
             message = message + '\n<p>Page refresh: %s</p>\n</body>\n</html>' % (
                 str(datetime.fromtimestamp(time.time())))
         elif self.path == '/stats':
@@ -470,12 +486,12 @@ if __name__ == "__main__":
     sys.stderr.write(" + LocalWeather - Debug: %s, Activate API: %s, API Port: %s\n" 
         % (DEBUGMODE, API, APIPORT))
     sys.stderr.write(" + Ecowitt - Key: %s, Wait: %s, Units: %s\n + Ecowitt - App: %s, Timeout: %s\n"
-        % (ECOKEY, ECOWAIT, ECOUNITS, ECOAPP, TIMEOUT))
+        % (mask(ECOKEY), ECOWAIT, ECOUNITS, mask(ECOAPP), TIMEOUT))
     sys.stderr.write(" + InfluxDB - Enable: %s, Host: %s, Port: %s, DB: %s, Field: %s, User: %s, Pass: %s\n"
         % (INFLUX, IHOST, IPORT, IDB, IFIELD, IUSER, '*'*len(IPASS)))
     if ITOKEN != "" or IORG != "":
         sys.stderr.write(" + InfluxDB - URL: %s, Org: %s, Token: %s\n"
-            % (IURL, IORG, ITOKEN))
+            % (IURL, IORG, mask(ITOKEN)))
 
     # Start threads
     sys.stderr.write("* Starting threads\n")
