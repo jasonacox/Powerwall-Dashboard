@@ -233,7 +233,7 @@ def fetchWeather():
     if ECOUNITS == 'metric':
       URL = URL + "&temp_unitid=1&pressure_unitid=3&wind_speed_unitid=7&rainfall_unitid=12&solar_irradiance_unitid=16"
     elif ECOUNITS == 'imperial':
-      URL = URL + "&temp_unitid=2&pressure_unitid=4&wind_speed_unitid=9rainfall_unitid=13&solar_irradiance_unitid=16"
+      URL = URL + "&temp_unitid=2&pressure_unitid=4&wind_speed_unitid=9&rainfall_unitid=13&solar_irradiance_unitid=16"
 
     nextupdate = time.time()
 
